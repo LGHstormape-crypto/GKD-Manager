@@ -4,6 +4,12 @@
 打开方式：解压后双击文件夹里的 `掌机管家.exe`（打包好的版本，自带 Python，不用安装）。整个文件夹可以放在任何位置，设置和备份默认保存在这个文件夹里。
 开发时也可以直接双击源码目录里的 `gkdmanager.pyw`（仅依赖 Python 标准库）。改了代码后运行 `python build_exe.py` 重新打包（默认输出到 `dist/掌机管家`，也可在命令行传入目标目录）：只替换程序部分，`settings.json` 等设置不会被覆盖。打包需要 Python 3.12 以上和 PyInstaller；对外分享时请加 `--release`（严格排除 `settings.json`、`keymap_cache.json`、`library_cache.json`、`keymap_templates.json` 等本机状态文件）。
 
+## 配套系统分支（ROCKNIX-GKD-Mini-Plus）
+
+- **仓库主页**：[https://github.com/LGHstormape-crypto/ROCKNIX-GKD-Mini-Plus](https://github.com/LGHstormape-crypto/ROCKNIX-GKD-Mini-Plus)
+- **系统镜像下载**：[https://github.com/LGHstormape-crypto/ROCKNIX-GKD-Mini-Plus/releases/latest](https://github.com/LGHstormape-crypto/ROCKNIX-GKD-Mini-Plus/releases/latest)
+- **说明**：GKD Mini Plus 专属 ROCKNIX 适配分支（含原厂引导区安全镜像、热键、屏幕色温设定、Flycast/土星/N64 单游戏键位与 WiFi 更新支持），与本工具的键位编辑及 WiFi 系统更新功能配套使用。
+
 ## 多机型与系统支持
 
 在“设置”页可维护多台掌机配置（`ROCKNIX` / `BananaOS`），并在左上角设备下拉框随时切换；修改设置项（或通过“选择…”改完路径与密钥）但尚未保存时，页面会显示明确的系统未保存提示：
