@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>掌机管家</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1c1e21;--sub:#6b7280;--line:#e3e5e8;--accent:#2563eb;--accent-text:#fff;--danger:#d92d20;--ok:#1a7f37;--warn:#b54708}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1d1f24;--text:#e8e9ec;--sub:#9aa0aa;--line:#2c2f36;--accent:#4c8dff;--accent-text:#fff;--danger:#f97066;--ok:#4ade80;--warn:#fdb022}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1 1 auto}
+.pill{font-size:14px;padding:4px 10px;border-radius:99px;background:var(--bg);white-space:nowrap}
+.pill.on{color:var(--ok)}.pill.off{color:var(--danger)}
+main{padding:12px 12px 90px;max-width:760px;margin:0 auto}
+.tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabbar button{flex:1;border:0;background:none;padding:14px 0;font-size:17px;color:var(--sub)}
+.tabbar button.on{color:var(--accent);font-weight:600;box-shadow:inset 0 3px 0 var(--accent)}
+.btn{display:inline-block;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row .btn{flex:1 1 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 14px;min-height:56px;cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .main{flex:1;min-width:0}
+.item .t{word-break:break-all}
+.item .s{font-size:13px;color:var(--sub);word-break:break-all}
+.item .n{color:var(--sub);white-space:nowrap}
+.item input[type=checkbox]{width:24px;height:24px;flex:none}
+.search{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin:6px 0}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0;font-size:15px}
+.crumbs button{border:0;background:none;color:var(--accent);padding:8px 4px;font-size:15px}
+.crumbs span{color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin:6px 2px}
+.empty{padding:30px 10px;text-align:center;color:var(--sub)}
+.tag{font-size:12px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--sub);margin-right:6px}
+.tag.gone{color:var(--danger)}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 2px}
+.chk input{width:22px;height:22px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.overlay.center{align-items:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.overlay.center .sheet{border-radius:16px;width:calc(100% - 32px);max-height:80vh}
+.sheet h2{margin:0 0 8px;font-size:18px}
+.sheet p{margin:6px 0;white-space:pre-wrap;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:90%;background:#222;color:#fff;padding:12px 16px;border-radius:10px;z-index:30;display:none;white-space:pre-wrap}
+#toast.err{background:var(--danger)}
+.login{max-width:360px;margin:12vh auto;padding:20px;text-align:center}
+.login input{width:100%;font-size:28px;text-align:center;letter-spacing:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin:14px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);word-break:break-all}
+.kv:last-child{border-bottom:0}.kv b{font-weight:normal;color:var(--sub);flex:none}
+.sel{max-width:60%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hidden">
+  <h1>掌机管家</h1>
+  <p class="note">请输入电脑上“掌机管家”设置页里显示的 6 位 PIN</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN">
+  <button class="btn primary" id="loginBtn" style="width:100%">进入</button>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>掌机管家</h1>
+    <span class="pill hidden" id="devName"></span>
+    <select class="sel hidden" id="devPick" aria-label="切换掌机"></select>
+    <span class="pill" id="state">检查中…</span>
+    <span class="pill" id="space"></span>
+  </header>
+  <main>
+    <section id="games"></section>
+    <section id="library" class="hidden"></section>
+    <section id="saves" class="hidden"></section>
+    <section id="status" class="hidden"></section>
+  </main>
+  <nav class="tabbar">
+    <button data-tab="games" class="on">游戏</button>
+    <button data-tab="library">电脑</button>
+    <button data-tab="saves">存档</button>
+    <button data-tab="status">状态</button>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const OFFLINE_MSG = "连不上电脑，确认电脑开着、掌机管家在运行，并且手机和电脑在同一个 WiFi";
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k === "class") e.className = props[k];
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+    else e[k] = props[k];
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function human(n) {
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < 3) { n /= 1024; i++; }
+  return (i ? n.toFixed(1) : Math.round(n)) + " " + u[i];
+}
+function when(t) {
+  const d = new Date(t * 1000), p = x => String(x).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+let toastTimer;
+function toast(msg, err) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = err ? "err" : "";
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", err ? 6000 : 3000);
+}
+function q(obj) {
+  return Object.keys(obj).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(obj[k])).join("&");
+}
+async function api(path, opts) {
+  let r;
+  try { r = await fetch(path, opts); } catch (e) { throw new Error(OFFLINE_MSG); }
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (r.status === 401) { showLogin(); throw new Error("请先输入 PIN"); }
+  if (!r.ok) { const e = new Error(data.error || "出错了（" + r.status + "）"); e.data = data; e.status = r.status; throw e; }
+  return data;
+}
+const post = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+async function guard(fn) {
+  try { return await fn(); } catch (e) { toast(e.message, true); }
+}
+
+// dialogs
+function dialog(title, body, buttons, center) {
+  return new Promise(resolve => {
+    const close = v => { o.remove(); resolve(v); };
+    const o = el("div", {class: "overlay" + (center ? " center" : ""), onclick: e => { if (e.target === o) close(null); }},
+      el("div", {class: "sheet"}, el("h2", {}, title), body,
+        el("div", {class: "row"}, buttons.map(b => el("button", {class: "btn " + (b.cls || ""), onclick: () => close(b.value)}, b.text)))));
+    document.body.append(o);
+  });
+}
+async function confirmBox(title, text, okText, danger) {
+  return await dialog(title, el("p", {}, text), [{text: "取消", value: false}, {text: okText || "确定", value: true, cls: danger ? "danger" : "primary"}], true);
+}
+
+// login
+function showLogin() { $("app").classList.add("hidden"); $("loginView").classList.remove("hidden"); $("pin").value = ""; }
+async function doLogin() {
+  try {
+    await post("/api/login", {pin: $("pin").value.trim()});
+    $("loginView").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    start();
+  } catch (e) { toast(e.message, true); }
+}
+$("loginBtn").onclick = doLogin;
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+
+// tabs
+let tab = "games", started = false;
+document.querySelectorAll(".tabbar button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  for (const id of ["games", "library", "saves", "status"]) $(id).classList.toggle("hidden", id !== t);
+  if (t === "games") gamesShow();
+  if (t === "library") libShow();
+  if (t === "saves") savesLoad();
+  if (t === "status") statusShow();
+}
+
+// status header
+let status = null;
+async function loadDevices() {
+  try {
+    const res = await api("/api/devices");
+    const list = res.devices || [];
+    const pick = $("devPick"), badge = $("devName");
+    if (list.length > 1) {
+      pick.replaceChildren(...list.map(d => el("option", {value: d.id}, d.name + " (" + d.host + ")")));
+      pick.value = res.active || list[0].id;
+      pick.classList.remove("hidden");
+      badge.classList.add("hidden");
+    } else {
+      pick.classList.add("hidden");
+      const name = (list[0] && list[0].name) || (status && status.device_name) || "";
+      badge.textContent = name;
+      badge.classList.toggle("hidden", !name);
+    }
+  } catch (e) {}
+}
+$("devPick").onchange = () => guard(async () => {
+  await post("/api/device", {id: $("devPick").value});
+  G.platforms = null; keyReset();
+  await loadStatus();
+  if (tab === "games") gamesShow();
+  toast("已切换掌机");
+});
+async function loadStatus() {
+  try {
+    status = await api("/api/status");
+    const on = status.online;
+    $("state").textContent = on ? "掌机在线" : "掌机离线";
+    $("state").className = "pill " + (on ? "on" : "off");
+    $("space").textContent = status.total ? "剩余 " + human(status.free) + " / " + human(status.total) : "";
+    loadDevices();
+    if (tab === "status") statusShow();
+  } catch (e) {
+    $("state").textContent = "连不上电脑";
+    $("state").className = "pill off";
+  }
+}
+function statusShow() {
+  const b = status && status.backup;
+  const box = $("status");
+  box.replaceChildren(
+    el("div", {class: "card"},
+      el("div", {class: "kv"}, el("b", {}, "掌机"), status ? ((status.device_name ? status.device_name + " · " : "") + (status.online ? "在线 " + status.host : "离线（" + (status.host || "") + "）")) : "…"),
+      status && status.online ? el("div", {class: "kv"}, el("b", {}, "游戏"), status.running ? "掌机正在玩游戏" : "没有在玩游戏") : null,
+      el("div", {class: "kv"}, el("b", {}, "最近备份"), b ? b.time + (b.ok ? " 成功\n" : " 失败\n") + b.result : "还没有备份过"),
+      el("div", {class: "kv"}, el("b", {}, "电脑地址"), location.host),
+      el("div", {class: "kv"}, el("b", {}, "版本"), status ? status.version : "")),
+    el("div", {class: "row"},
+      el("button", {class: "btn", onclick: () => guard(loadStatus)}, "刷新状态"),
+      el("button", {class: "btn danger", onclick: logout}, "退出登录")),
+    el("p", {class: "note"}, "手机管理需要电脑开着，并且电脑上的“掌机管家”在运行。"));
+}
+async function logout() {
+  await guard(() => post("/api/logout"));
+  showLogin();
+}
+
+// ---- games
+const G = {game: null, scroll: 0, platforms: null, platform: null, label: "", cwd: "", entries: [], exts: [], select: false, picked: new Set(), query: "", busy: null, all: false};
+
+async function gamesShow() {
+  if (!G.platforms) await guard(loadPlatforms);
+  gamesRender();
+}
+async function loadPlatforms() {
+  G.platform = null; G.cwd = ""; G.all = false;
+  const r = await api("/api/platforms");
+  G.platforms = r.platforms;
+  gamesRender();
+}
+async function openDir(platform, cwd) {
+  if (platform !== G.platform) G.all = false;
+  G.platform = platform; G.cwd = cwd; G.select = false; G.picked.clear(); G.query = "";
+  await guard(reloadDir);
+}
+async function reloadDir() {
+  const r = await api("/api/list?" + q({path: G.cwd ? G.platform + "/" + G.cwd : G.platform}) + (!G.cwd && G.all ? "&all=1" : ""));
+  G.entries = r.entries; G.exts = r.extensions; G.label = r.label;
+  gamesRender();
+}
+function gamesRender() {
+  const box = $("games");
+  if (G.busy) { box.replaceChildren(G.busy); return; }
+  if (G.game) return keyRender();
+  if (!G.platform) return renderPlatforms(box);
+  const path = G.cwd ? G.cwd.split("/") : [];
+  const crumbs = el("div", {class: "crumbs"}, el("button", {onclick: () => { G.platform = null; gamesRender(); }}, "全部平台"), el("span", {}, "›"),
+    el("button", {onclick: () => openDir(G.platform, "")}, G.label));
+  path.forEach((p, i) => crumbs.append(el("span", {}, "›"), el("button", {onclick: () => openDir(G.platform, path.slice(0, i + 1).join("/"))}, p)));
+  const query = G.query.toLowerCase();
+  const shown = G.entries.filter(e => !query || e.title.toLowerCase().includes(query) || e.name.toLowerCase().includes(query));
+  const list = el("div", {class: "card"});
+  for (const e of shown) {
+    const sub = [e.title === e.name ? "" : e.name, e.is_dir ? "" : human(e.size)].filter(Boolean).join("  ·  ");
+    const main = el("div", {class: "main"}, el("div", {class: "t"}, (e.is_dir ? "📁 " : e.game ? "" : "📄 ") + e.title), sub ? el("div", {class: "s"}, sub) : null);
+    const item = el("button", {class: "item", onclick: () => {
+      if (G.select) { G.picked.has(e.name) ? G.picked.delete(e.name) : G.picked.add(e.name); gamesRender(); }
+      else if (e.is_dir) openDir(G.platform, G.cwd ? G.cwd + "/" + e.name : e.name);
+      else if (!e.game || (status && status.supports_keymap === false)) fileActions(e);
+      else keyOpenGame(e);
+    }}, G.select ? el("input", {type: "checkbox", checked: G.picked.has(e.name), tabIndex: -1}) : null, main);
+    list.append(item);
+  }
+  if (!shown.length) list.append(el("div", {class: "empty"}, G.entries.length ? "没有找到" : "这个文件夹是空的"));
+  const search = el("input", {class: "search", type: "search", placeholder: "搜索当前文件夹", value: G.query});
+  search.addEventListener("input", () => { G.query = search.value; const pos = search.selectionStart; gamesRender(); const s = $("games").querySelector(".search"); s.focus(); s.setSelectionRange(pos, pos); });
+  const bar = G.select
+    ? el("div", {class: "row"},
+        el("button", {class: "btn", disabled: G.picked.size !== 1, onclick: () => renameEntry(G.entries.find(x => G.picked.has(x.name)))}, "重命名"),
+        el("button", {class: "btn danger", disabled: !G.picked.size, onclick: deleteGames}, "删除所选（" + G.picked.size + "）"),
+        (() => {  // select / unselect everything shown (search filter applies)
+          const all = shown.length > 0 && shown.every(e => G.picked.has(e.name));
+          return el("button", {class: "btn", disabled: !shown.length, onclick: () => {
+            shown.forEach(e => all ? G.picked.delete(e.name) : G.picked.add(e.name)); gamesRender(); }},
+            all ? "全不选" : (query ? "全选搜到的（" + shown.length + "）" : "全选（" + shown.length + "）"));
+        })(),
+        el("button", {class: "btn", onclick: () => { G.select = false; G.picked.clear(); gamesRender(); }}, "取消"))
+    : el("div", {class: "row"},
+        el("button", {class: "btn primary", onclick: () => $("file").click()}, "添加游戏"),
+        el("button", {class: "btn", onclick: newFolder}, "新建文件夹"),
+        el("button", {class: "btn", onclick: () => { G.select = true; gamesRender(); }}, "选择 / 删除"),
+        G.cwd ? null : el("button", {class: "btn", onclick: async () => { G.all = !G.all; await guard(reloadDir); }}, G.all ? "只显示游戏" : "显示全部文件"));
+  box.replaceChildren(crumbs, search, bar, list,
+    el("input", {id: "file", type: "file", multiple: true, class: "hidden", onchange: e => addFiles([...e.target.files])}),
+    el("div", {class: "row"}, el("button", {class: "btn", onclick: refreshHandheld}, "刷新掌机游戏列表")),
+    el("p", {class: "note"}, "添加或删除后，要刷新掌机游戏列表才会显示变化；刷新时掌机屏幕会重启几秒。删除游戏不会删除存档。进到游戏文件夹里会显示全部文件，点文件可以下载、改名或删除。"));
+}
+function renderPlatforms(box) {
+  const list = el("div", {class: "card"});
+  (G.platforms || []).forEach(p => list.append(el("button", {class: "item", onclick: () => openDir(p.folder, "")},
+    el("div", {class: "main"}, el("div", {class: "t"}, p.label)), el("span", {class: "n"}, p.count + " ›"))));
+  if (!G.platforms || !G.platforms.length) list.append(el("div", {class: "empty"}, G.platforms ? "没有找到游戏平台" : "读取中…"));
+  box.replaceChildren(el("div", {class: "row"}, el("button", {class: "btn", onclick: () => guard(loadPlatforms)}, "刷新")), list,
+    el("p", {class: "note"}, "选一个平台，查看、添加或删除游戏。"));
+}
+
+async function deleteGames() {
+  const names = [...G.picked];
+  const titles = names.map(n => { const e = G.entries.find(x => x.name === n); return e ? e.title : n; });
+  const plain = names.some(n => { const e = G.entries.find(x => x.name === n); return e && !e.is_dir && !e.game; });
+  const ok = await confirmBox(plain ? "删除" : "删除游戏", "从掌机上永久删除这 " + names.length + " 项，删除后不能恢复。\n\n" + titles.slice(0, 10).join("\n") +
+    (titles.length > 10 ? "\n…" : "") + "\n\n存档不会被删除，电脑上也有备份。", "永久删除", true);
+  if (!ok) return;
+  await deleteNames(names);
+}
+async function deleteNames(names) {
+  await guard(async () => {
+    G.busy = el("div", {class: "empty"}, "正在删除…");
+    gamesRender();
+    try {
+      const r = await post("/api/delete", {path: G.cwd ? G.platform + "/" + G.cwd : G.platform, names});
+      toast("已删除 " + r.deleted + " 项");
+    } finally { G.busy = null; }
+    G.select = false; G.picked.clear();
+    await reloadDir();
+    loadStatus();
+    G.platforms = null;
+    askRefresh();
+  });
+  gamesRender();
+}
+const curPath = () => G.cwd ? G.platform + "/" + G.cwd : G.platform;
+async function fileActions(e) {
+  const dl = el("a", {class: "btn primary", href: "/api/file?" + q({path: curPath(), name: e.name}), download: e.name, style: "text-align:center;text-decoration:none"}, "下载到手机");
+  const v = await dialog(e.name, el("div", {}, el("p", {}, human(e.size)), dl),
+    [{text: "重命名", value: "rename"}, {text: "删除", value: "delete", cls: "danger"}, {text: "取消", value: false}], true);
+  if (v === "rename") renameEntry(e);
+  else if (v === "delete") {
+    if (await confirmBox("删除", "从掌机上永久删除这 1 项，删除后不能恢复。\n\n" + e.name, "永久删除", true)) deleteNames([e.name]);
+  }
+}
+async function renameEntry(e) {
+  if (!e) return;
+  const inp = el("input", {class: "search", type: "text", maxLength: 255, value: e.name});
+  setTimeout(() => { inp.focus(); inp.setSelectionRange(0, e.is_dir ? e.name.length : (e.name.lastIndexOf(".") > 0 ? e.name.lastIndexOf(".") : e.name.length)); }, 50);
+  const ok = await dialog("重命名", el("div", {}, el("p", {}, "新的名字："), inp),
+    [{text: "取消", value: false}, {text: "确定", value: true, cls: "primary"}], true);
+  if (!ok) return;
+  const name = inp.value.trim();
+  if (!name) { toast("名字不能是空的", true); return; }
+  if (name === e.name) { toast("名字没有变", true); return; }
+  await guard(async () => {
+    await post("/api/rename", {path: curPath(), name: e.name, new: name});
+    toast("已改名");
+    G.select = false; G.picked.clear();
+    await reloadDir();
+    G.platforms = null;
+    askRefresh();
+  });
+}
+async function newFolder() {
+  const name = await nameBox("新建文件夹", "文件夹的名字：", "");
+  if (!name) return;
+  await guard(async () => {
+    await post("/api/mkdir", {path: curPath(), name});
+    toast("已新建文件夹");
+    await reloadDir();
+    askRefresh();
+  });
+}
+function askRefresh() {
+  // only a hint: the user refreshes by hand ("刷新掌机游戏列表") when the changes are done
+  setTimeout(() => toast("改好后，点“刷新掌机游戏列表”，掌机上才会显示变化"), 1500);
+}
+async function refreshHandheld() {
+  if (await confirmBox("刷新掌机游戏列表", "让掌机重新读取游戏列表？掌机屏幕会重启几秒钟。", "刷新")) refreshNow();
+}
+async function refreshNow() {
+  await guard(async () => {
+    toast("正在让掌机刷新…");
+    await post("/api/refresh");
+    toast("已刷新，掌机屏幕重启后就能看到变化");
+  });
+}
+
+// upload
+function sendFile(path, file, overwrite, onprogress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/upload?" + q({path, name: file.name}) + (overwrite ? "&overwrite=1" : ""));
+    x.upload.onprogress = e => { if (e.lengthComputable) onprogress(e.loaded / e.total); };
+    x.upload.onload = () => onprogress(1);
+    x.onerror = () => reject(new Error(OFFLINE_MSG));
+    x.onabort = () => reject(new Error("已取消"));
+    x.onload = () => {
+      let data = {};
+      try { data = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 401) { showLogin(); reject(new Error("请先输入 PIN")); }
+      else if (x.status >= 200 && x.status < 300) resolve(data);
+      else reject(new Error(data.error || "上传失败（" + x.status + "）"));
+    };
+    x.send(file);
+  });
+}
+async function addFiles(files) {
+  if (!files.length) return;
+  const path = G.cwd ? G.platform + "/" + G.cwd : G.platform;
+  const odd = G.exts.length ? files.filter(f => !G.exts.includes((f.name.match(/\.[^.]*$/) || [""])[0].toLowerCase())) : [];
+  if (odd.length && !await confirmBox("文件类型", G.label + " 通常不认这些文件：\n" + odd.slice(0, 8).map(f => f.name).join("\n") +
+      "\n\n支持的格式：" + G.exts.join(" ") + "\n\n仍然添加吗？", "仍然添加")) return;
+  const over = new Set();
+  try {
+    for (const f of files) {
+      const c = await api("/api/upload-check?" + q({path, name: f.name, size: f.size}));
+      if (c.is_dir) throw new Error("掌机上已经有同名的文件夹：" + f.name);
+      if (!c.fits) throw new Error("游戏卡空间不够：" + f.name + "（" + human(f.size) + "），只剩 " + human(c.free));
+      if (c.exists) over.add(f.name);
+    }
+  } catch (e) { toast(e.message, true); return; }
+  if (over.size && !await confirmBox("已经存在", "这些文件已经在掌机上了，要覆盖吗？\n\n" + [...over].slice(0, 8).join("\n"), "覆盖", true)) return;
+  const label = el("div", {class: "t"}), fill = el("i"), note = el("div", {class: "note"});
+  G.busy = el("div", {class: "card", style: "padding:16px"}, el("h2", {}, "正在添加游戏"), label, el("div", {class: "bar"}, fill), note,
+    el("p", {class: "note"}, "请保持这个页面打开，不要锁屏。传到电脑后，还要一点时间复制到掌机。"));
+  gamesRender();
+  let done = 0;
+  try {
+    for (const f of files) {
+      label.textContent = (done + 1) + " / " + files.length + "  " + f.name + "（" + human(f.size) + "）";
+      fill.style.width = "0";
+      note.textContent = "上传到电脑…";
+      await sendFile(path, f, over.has(f.name), r => {
+        fill.style.width = Math.round(r * 100) + "%";
+        note.textContent = r >= 1 ? "已传到电脑，正在复制到掌机，大文件要几分钟…" : "上传到电脑 " + Math.round(r * 100) + "%";
+      });
+      done++;
+    }
+    toast("已添加 " + done + " 个文件");
+  } catch (e) {
+    toast(e.message + (done ? "（已添加 " + done + " 个）" : ""), true);
+  }
+  G.busy = null;
+  G.platforms = null;
+  await guard(reloadDir);
+  loadStatus();
+  if (done) askRefresh();
+}
+
+// ---- saves
+const S = {rows: null, query: "", gone: false};
+async function savesLoad() {
+  await guard(async () => {
+    const r = await api("/api/saves");
+    S.rows = r.saves;
+    savesRender();
+  });
+}
+async function backupNow(btn) {
+  btn.disabled = true;
+  btn.textContent = "备份中…";
+  await guard(async () => {
+    const r = await post("/api/backup");
+    toast(r.busy ? r.result : "备份完成：" + r.result, r.busy);
+    loadStatus();
+    await savesLoad();
+  });
+  btn.disabled = false;
+  btn.textContent = "立即备份";
+}
+function savesRender() {
+  const box = $("saves");
+  const query = S.query.toLowerCase();
+  const rows = (S.rows || []).filter(r => (S.gone || !r.gone) &&
+    (!query || r.name.toLowerCase().includes(query) || r.platform.toLowerCase().includes(query) || r.rel.toLowerCase().includes(query)));
+  const list = el("div", {class: "card"});
+  for (const r of rows) {
+    list.append(el("button", {class: "item", onclick: () => showVersions(r)},
+      el("div", {class: "main"},
+        el("div", {class: "t"}, r.gone ? el("span", {class: "tag gone"}, "[已删除]") : null, r.name),
+        el("div", {class: "s"}, r.platform + "  ·  " + when(r.mtime) + "  ·  " + human(r.size) + (r.versions ? "  ·  " + r.versions + " 个旧版本" : ""))),
+      el("span", {class: "n"}, "›")));
+  }
+  if (!rows.length) list.append(el("div", {class: "empty"}, S.rows ? "没有找到存档" : "读取中…"));
+  const search = el("input", {class: "search", type: "search", placeholder: "搜索存档", value: S.query});
+  search.addEventListener("input", () => { S.query = search.value; const pos = search.selectionStart; savesRender(); const s = $("saves").querySelector(".search"); s.focus(); s.setSelectionRange(pos, pos); });
+  const btn = el("button", {class: "btn primary", onclick: () => backupNow(btn)}, "立即备份");
+  box.replaceChildren(el("div", {class: "row"}, btn), search,
+    el("label", {class: "chk"}, el("input", {type: "checkbox", checked: S.gone, onchange: e => { S.gone = e.target.checked; savesRender(); }}), "显示掌机上已删除的"),
+    list);
+}
+async function showVersions(r) {
+  let v;
+  try { v = await api("/api/versions?" + q({root: r.root, rel: r.rel})); } catch (e) { toast(e.message, true); return; }
+  const body = el("div", {}, el("p", {class: "note"}, r.platform + " · " + r.rel));
+  let overlay;
+  const finish = () => overlay && overlay.remove();
+  v.versions.forEach(x => {
+    body.append(el("div", {class: "card", style: "padding:12px"},
+      el("div", {class: "t"}, x.label === "当前" ? "当前版本（电脑上最新的备份）" : x.shown),
+      el("div", {class: "s note"}, human(x.size) + " · 文件时间 " + when(x.mtime)),
+      el("div", {class: "row"},
+        el("a", {class: "btn", href: "/api/download?" + q({root: r.root, rel: r.rel, v: x.label}), style: "text-decoration:none;text-align:center"}, "下载"),
+        el("button", {class: "btn primary", onclick: async () => {
+          if (!await confirmBox("恢复到掌机", "把这个版本写回掌机？\n\n" + r.name + "\n版本：" + x.shown +
+              "\n\n恢复前会先把掌机上现在的存档备份一份，恢复错了也能再恢复回来。", "恢复")) return;
+          finish();
+          await guard(async () => {
+            toast("正在恢复…");
+            await post("/api/restore", {root: r.root, rel: r.rel, v: x.label});
+            toast("已恢复到掌机");
+            await savesLoad();
+          });
+        }}, "恢复到掌机"))));
+  });
+  if (!v.versions.length) body.append(el("div", {class: "empty"}, "没有可用的版本"));
+  const buttons = [];
+  overlay = el("div", {class: "overlay", onclick: e => { if (e.target === overlay) finish(); }},
+    el("div", {class: "sheet"}, el("h2", {}, r.name), body,
+      el("div", {class: "row"},
+        r.gone ? null : el("button", {class: "btn danger", onclick: async () => {
+          if (!await confirmBox("从掌机删除存档", "从掌机上删除这个存档？\n\n" + r.name + "\n\n删除前会先备份一次。电脑上的备份会保留，" +
+              "在存档页勾选“显示掌机上已删除的”可以找回。", "删除", true)) return;
+          finish();
+          await guard(async () => {
+            toast("正在删除…");
+            await post("/api/delete-saves", {items: [[r.root, r.rel]]});
+            toast("已从掌机删除，电脑上的备份保留");
+            await savesLoad();
+          });
+        }}, "从掌机删除"),
+        el("button", {class: "btn", onclick: finish}, "关闭"))));
+  document.body.append(overlay);
+}
+
+// ---- key mapping (part of a game's page in the 游戏 tab)
+const K = {platform: null, game: null, data: null, cur: null, tpl: null, note: "", busy: false};
+const kpath = () => K.platform + "/" + K.game.file;
+function keyReset() { K.platform = null; K.game = null; K.data = null; K.cur = null; K.tpl = null; K.note = ""; G.game = null; }
+async function keyOpenGame(e) {
+  if (status && status.supports_keymap === false) { toast("当前系统不支持在线键位编辑", true); return; }
+  G.scroll = window.scrollY;
+  keyReset();
+  K.platform = G.platform;
+  K.game = {file: G.cwd ? G.cwd + "/" + e.name : e.name, title: e.title, name: e.name, size: e.size};
+  G.game = K.game; K.busy = true;
+  gamesRender();
+  window.scrollTo(0, 0);
+  await guard(async () => { K.data = await api("/api/keymap?" + q({path: kpath()})); });
+  K.busy = false;
+  if (!K.data) keyBack(); else gamesRender();
+}
+function keyBack() {
+  K.game = null; K.data = null; K.cur = null; K.tpl = null; K.note = ""; G.game = null;
+  gamesRender();
+  window.scrollTo(0, G.scroll || 0);
+}
+async function keyCall(path, body, okText) {
+  K.busy = true;
+  keyRender();
+  await guard(async () => { K.data = await post(path, body); K.cur = null; K.tpl = null; K.note = ""; toast(okText); });
+  K.busy = false;
+  keyRender();
+}
+function keyRender() {
+  const box = $("games");
+  if (K.busy) { box.replaceChildren(el("div", {class: "empty"}, "请稍等，正在和掌机通信…")); return; }
+  if (!K.game) return;
+  const crumbs = el("div", {class: "crumbs"}, el("button", {onclick: keyBack}, "‹ 返回"), el("span", {}, "·"), el("span", {}, G.label), el("span", {}, "›"),
+    el("span", {}, K.game.title));
+  keyDetail(box, crumbs);
+}
+function keyCurFromData(d) {
+  const options = {};
+  (d.options || []).forEach(o => options[o.id] = o.value);
+  return {rows: d.rows.map(r => Object.assign({}, r)), options};
+}
+function keyDetail(box, crumbs) {
+  const d = K.data;
+  const info = el("div", {class: "card"},
+    el("div", {class: "kv"}, el("b", {}, "游戏"), K.game.title),
+    el("div", {class: "kv"}, el("b", {}, "文件"), K.game.name + (K.game.size ? "  ·  " + human(K.game.size) : "")),
+    el("div", {class: "kv"}, el("b", {}, "模拟器"), d.emulator || "—"),
+    d.supported ? el("div", {class: "kv"}, el("b", {}, "键位"), d.shared ? "所有土星游戏共用一套键位" : d.exists ? "有这个游戏专用的键位" : "用默认键位") : null);
+  const parts = [crumbs, info];
+  if (!d.supported) {
+    parts.push(el("p", {class: "note", style: "font-size:15px;color:var(--text)"}, d.message), keyDeleteRow());
+    box.replaceChildren(...parts);
+    return;
+  }
+  if (!K.cur) K.cur = keyCurFromData(d);
+  (d.warnings || []).forEach(w => parts.push(el("p", {class: "note", style: "color:var(--warn)"}, w)));
+  keyEditor(parts, d);
+  parts.push(keyDeleteRow());
+  box.replaceChildren(...parts);
+}
+function keyEditor(parts, d) {
+  // K.cur is the working mapping (what the selects show); nothing reaches the handheld until 保存到游戏
+  const tpls = d.templates || [];
+  const builtin = tpls.filter(t => !t.mine), mine = tpls.filter(t => t.mine);
+  const loaded = tpls.find(t => t.id === K.tpl) || null;
+  const opt = t => el("option", {value: t.id, selected: !!loaded && t.id === loaded.id}, t.name);
+  const pick = el("select", {class: "sel"}, el("option", {value: ""}, "载入模板…"), builtin.map(opt),
+    mine.length ? el("optgroup", {label: "我的模板"}, mine.map(opt)) : null);
+  pick.addEventListener("change", () => {
+    const t = tpls.find(x => x.id === pick.value);
+    K.tpl = t ? t.id : null;
+    if (t) {
+      K.cur = {rows: t.rows.map(r => Object.assign({}, r)), options: Object.assign({}, t.options || {})};
+      K.note = "已载入模板“" + t.name + "”，点“保存到游戏”才会写到掌机";
+    } else K.note = "";
+    keyRender();
+  });
+  parts.push(el("div", {class: "row"}, pick));
+  if (K.note) parts.push(el("p", {class: "note", style: "color:var(--warn)"}, K.note));
+  if (loaded) parts.push(el("div", {class: "note", style: "white-space:pre-wrap"}, loaded.about + "\n" + loaded.preview.join("\n")));
+  const form = el("div", {class: "card"});
+  K.cur.rows.forEach(r => {
+    const stick = r.id.startsWith("a");
+    let targets = d.targets.filter(t => t.only !== "stick" || stick);
+    if (r.target && !targets.some(t => t.id === r.target)) targets = targets.concat([{id: r.target, label: r.label || r.target}]);
+    const opt = t => el("option", {value: t.id, selected: t.id === r.target}, t.label);
+    const groups = [...new Set(targets.map(t => t.group || ""))];
+    const sel = el("select", {class: "sel"}, groups.map(g => {
+      const list = targets.filter(t => (t.group || "") === g).map(opt);
+      return g && groups.length > 1 ? el("optgroup", {label: g}, list) : list;
+    }).flat());
+    sel.addEventListener("change", () => { r.target = sel.value; });
+    form.append(el("div", {class: "kv", style: "align-items:center"}, el("b", {style: "color:var(--text)"}, r.name), sel));
+  });
+  (d.options || []).forEach(o => {
+    const value = o.id in K.cur.options ? K.cur.options[o.id] : o.value;
+    const sel = el("select", {class: "sel"}, o.choices.map(c => el("option", {value: c.id, selected: c.id === value}, c.label)));
+    sel.addEventListener("change", () => { K.cur.options[o.id] = sel.value; });
+    form.append(el("div", {class: "kv", style: "align-items:center"}, el("b", {style: "color:var(--text)"}, o.name), sel));
+  });
+  parts.push(form, el("div", {class: "row"},
+    el("button", {class: "btn primary", onclick: keySave}, "保存到游戏"),
+    el("button", {class: "btn", onclick: keyUndo}, "撤销修改"),
+    el("button", {class: "btn", onclick: keyTplNew}, "存为新模板"),
+    loaded && loaded.mine ? el("button", {class: "btn", onclick: () => keyTplUpdate(loaded)}, "更新模板") : null,
+    loaded && loaded.mine ? el("button", {class: "btn", onclick: () => keyTplRename(loaded)}, "改名") : null,
+    loaded && loaded.mine ? el("button", {class: "btn danger", onclick: () => keyTplDelete(loaded)}, "删除模板") : null,
+    loaded ? el("button", {class: "btn", onclick: () => keyApply(loaded)}, "直接应用") : null,
+    el("button", {class: "btn danger", onclick: keyResetGame}, "恢复默认")),
+    el("p", {class: "note"}, "每一行是掌机上的一个按键，右边选它在游戏里的作用。改键位前请先退出掌机上的游戏，每次修改前掌机上都会备份旧文件。我的模板存在电脑上，不用连掌机。"));
+}
+function keyDeleteRow() {
+  return el("div", {class: "row", style: "margin-top:18px"}, el("button", {class: "btn danger", onclick: keyDeleteGame}, "删除这个游戏"));
+}
+async function keyDeleteGame() {
+  const g = K.game;
+  if (!await confirmBox("删除游戏", "从掌机上永久删除“" + g.title + "”？删除后不能恢复。\n\n" + g.name + "\n\n存档不会被删除，电脑上也有备份。", "永久删除", true)) return;
+  K.busy = true;
+  keyRender();
+  let ok = false;
+  await guard(async () => {
+    await post("/api/delete", {path: G.cwd ? G.platform + "/" + G.cwd : G.platform, names: [g.name]});
+    ok = true;
+    toast("已删除");
+  });
+  K.busy = false;
+  if (!ok) { keyRender(); return; }
+  G.game = null; K.game = null; K.data = null; K.cur = null; K.tpl = null; K.note = "";
+  await guard(reloadDir);
+  loadStatus();
+  G.platforms = null;
+  askRefresh();
+}
+const keyRows = () => K.cur.rows.map(r => ({id: r.id, target: r.target}));
+function keySave() {
+  keyCall("/api/keymap/save", {path: kpath(), rows: keyRows(), options: K.cur.options}, "已保存");
+}
+function keyUndo() {
+  K.cur = keyCurFromData(K.data); K.tpl = null; K.note = "";
+  keyRender();
+}
+async function nameBox(title, label, initial) {
+  const inp = el("input", {class: "search", type: "text", maxLength: 30, value: initial || ""});
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  const ok = await dialog(title, el("div", {}, el("p", {}, label), inp),
+    [{text: "取消", value: false}, {text: "确定", value: true, cls: "primary"}], true);
+  return ok ? inp.value.trim() : "";
+}
+async function keyTplOp(path, body, okText, selectId) {
+  // template calls only touch the computer's own file; then re-read the game so labels and previews are this game's
+  K.busy = true;
+  keyRender();
+  await guard(async () => {
+    const r = await post(path, body);
+    K.data = await api("/api/keymap?" + q({path: kpath()}));
+    K.tpl = selectId === undefined ? (r.template ? r.template.id : null) : selectId;
+    K.note = "";
+    toast(okText);
+  });
+  K.busy = false;
+  keyRender();
+}
+async function keyTplNew() {
+  const name = await nameBox("存为新模板", "给这个模板起个名字（最多 30 个字）：", (K.game.title + " 的键位").slice(0, 30));
+  if (!name) return;
+  await keyTplOp("/api/keymap/templates/save", {kind: K.data.kind, name, rows: keyRows(), options: K.cur.options}, "已存为模板");
+}
+async function keyTplUpdate(t) {
+  if (!await confirmBox("更新模板", "用现在的设置覆盖模板“" + t.name + "”？", "更新")) return;
+  await keyTplOp("/api/keymap/templates/save", {kind: K.data.kind, name: t.name, id: t.id, rows: keyRows(), options: K.cur.options}, "已更新模板");
+}
+async function keyTplRename(t) {
+  const name = await nameBox("模板改名", "新的名字（最多 30 个字）：", t.name);
+  if (!name || name === t.name) return;
+  await keyTplOp("/api/keymap/templates/rename", {id: t.id, name}, "已改名");
+}
+async function keyTplDelete(t) {
+  if (!await confirmBox("删除模板", "删除模板“" + t.name + "”？不会影响已经保存到游戏里的键位。", "删除", true)) return;
+  await keyTplOp("/api/keymap/templates/delete", {id: t.id}, "已删除模板", null);
+}
+async function keyApply(t) {
+  if (!await confirmBox("应用模板", "给“" + K.game.title + "”应用模板“" + t.name + "”？\n\n" + t.preview.join("\n") + "\n\n旧的键位文件会先在掌机上备份。", "应用")) return;
+  await keyCall("/api/keymap/template", {path: kpath(), id: t.id}, "已应用");
+}
+async function keyResetGame() {
+  const msg = K.data && K.data.shared ? "把土星键位改回系统原始键位？所有土星游戏都会变。\n旧的键位文件会先在掌机上备份。"
+    : "删除“" + K.game.title + "”专用的键位，改回默认键位？\n旧的键位文件会先在掌机上备份。";
+  if (!await confirmBox("恢复默认", msg, "恢复默认", true)) return;
+  await keyCall("/api/keymap/reset", {path: kpath()}, "已恢复默认");
+}
+
+// ---- PC game library (the game pack on the computer)
+const L = {items: null, item: null, info: null, picked: new Set(), query: "", targets: null, busy: null, timer: null};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function libShow() {
+  if (!L.items) await guard(libLoadItems);
+  libRender();
+}
+async function libLoadItems() {
+  const r = await api("/api/library/list");
+  L.items = r.items;
+  libRender();
+}
+async function libOpen(it) {
+  if (it.need) { toast(it.need, true); return; }
+  L.item = it; L.info = null; L.picked.clear(); L.query = ""; L.busy = "正在读取目录…（大的压缩包第一次要几秒钟）";
+  libRender();
+  await guard(() => libBrowse(null));
+  L.busy = null;
+  if (!L.info) L.item = null;
+  libRender();
+}
+async function libBrowse(path) {
+  const p = {src: L.item.name};
+  if (path !== null) p.path = path;
+  if (L.query) p.q = L.query;
+  L.info = await api("/api/library/browse?" + q(p));
+}
+async function libGo(path) {
+  L.query = "";
+  L.busy = "正在读取目录…";
+  libRender();
+  await guard(() => libBrowse(path));
+  L.busy = null;
+  libRender();
+}
+function libBack() { L.item = null; L.info = null; L.picked.clear(); L.query = ""; libRender(); window.scrollTo(0, 0); }
+function libRender() {
+  const box = $("library");
+  if (L.busy) { box.replaceChildren(el("div", {class: "empty"}, L.busy)); return; }
+  if (!L.item || !L.info) return libRenderItems(box);
+  const info = L.info;
+  const crumbs = el("div", {class: "crumbs"}, el("button", {onclick: libBack}, "电脑游戏库"), el("span", {}, "›"),
+    el("button", {onclick: () => libGo("")}, L.item.name));
+  let acc = "";
+  (info.path ? info.path.split("/") : []).forEach(part => {
+    acc = acc ? acc + "/" + part : part;
+    const target = acc;
+    crumbs.append(el("span", {}, "›"), el("button", {onclick: () => libGo(target)}, part));
+  });
+  const list = el("div", {class: "card"});
+  for (const e of info.entries) {
+    const sub = [e.is_dir ? e.files + " 个文件" : "", human(e.size)].filter(Boolean).join("  ·  ");
+    const cb = el("input", {type: "checkbox", checked: L.picked.has(e.path), tabIndex: -1,
+      onclick: ev => { ev.stopPropagation(); libToggle(e.path, cb.checked); }});
+    const main = el("div", {class: "main", onclick: () => {
+      if (e.is_dir) { L.query = ""; libGoOpen(e.path); } else { cb.checked = !cb.checked; libToggle(e.path, cb.checked); }
+    }}, el("div", {class: "t"}, e.have ? el("span", {class: "tag"}, "掌机上已有") : null, (e.is_dir ? "📁 " : "") + e.name),
+      sub ? el("div", {class: "s"}, sub) : null);
+    list.append(el("div", {class: "item"}, cb, main, e.is_dir ? el("span", {class: "n", onclick: () => libGoOpen(e.path)}, "›") : null));
+  }
+  if (!info.entries.length) list.append(el("div", {class: "empty"}, info.query ? "没有找到" : "这个文件夹是空的"));
+  const search = el("input", {class: "search", type: "search", placeholder: "搜索整个压缩包里的游戏", value: L.query});
+  search.addEventListener("input", () => {
+    L.query = search.value;
+    clearTimeout(L.timer);
+    L.timer = setTimeout(libSearch, 400);
+  });
+  const n = L.picked.size;
+  const bar = el("div", {class: "row"},
+    el("button", {class: "btn primary", disabled: !n, onclick: () => libTransfer(false)}, "传到掌机" + (n ? "（" + n + "）" : "")),
+    el("button", {class: "btn", disabled: !n, onclick: () => { L.picked.clear(); libRender(); }}, "全不选"),
+    el("button", {class: "btn", disabled: !info.entries.length, onclick: () => { info.entries.forEach(e => L.picked.add(e.path)); libRender(); }}, "选中这里的全部"));
+  const whole = L.item.is_dir ? null : el("div", {class: "row"},
+    el("button", {class: "btn", onclick: () => libTransfer(true)}, "整个压缩包传到掌机（不解压）"));
+  box.replaceChildren(crumbs, search,
+    el("p", {class: "note"}, info.label + "  ·  " + info.games + " 个游戏" + (info.marks ? "" : (info.platform === "" ? "" : "  ·  掌机不在线，看不到哪些已经在掌机上"))),
+    bar, list, whole,
+    el("p", {class: "note"}, "点游戏左边的框选中，可以多选，也可以整个文件夹一起选。传输在电脑上进行：先解压再传到掌机，大的游戏要几分钟。电脑上的游戏库不会被改动。"));
+}
+async function libGoOpen(path) { await libGo(path); window.scrollTo(0, 0); }
+function libToggle(path, on) {
+  on ? L.picked.add(path) : L.picked.delete(path);
+  libRender();
+}
+async function libSearch() {
+  if (!L.item) return;
+  const pos = L.query.length;
+  try { await libBrowse(L.info ? L.info.path : null); } catch (e) { toast(e.message, true); return; }
+  libRender();
+  const s = $("library").querySelector(".search");
+  if (s) { s.focus(); s.setSelectionRange(pos, pos); }
+}
+function libRenderItems(box) {
+  const list = el("div", {class: "card"});
+  (L.items || []).forEach(it => {
+    const sub = [it.label, it.is_dir ? "文件夹" : human(it.size), it.games != null ? it.games + " 个游戏" : ""].filter(Boolean).join("  ·  ");
+    list.append(el("button", {class: "item", onclick: () => libOpen(it)},
+      el("div", {class: "main"}, el("div", {class: "t"}, (it.is_dir ? "📁 " : "") + it.name + (it.volumes ? "（" + it.volumes + " 个分卷）" : "")), el("div", {class: "s"}, it.need || sub)),
+      el("span", {class: "n"}, "›")));
+  });
+  if (!L.items || !L.items.length) list.append(el("div", {class: "empty"}, L.items ? "游戏库里没有压缩包" : "读取中…"));
+  box.replaceChildren(el("div", {class: "row"}, el("button", {class: "btn", onclick: () => { L.items = null; guard(libLoadItems); }}, "刷新")), list,
+    el("p", {class: "note"}, "这是电脑上的游戏包。选一个，挑游戏，传到掌机。"));
+}
+async function libTargets() {
+  if (!L.targets) L.targets = (await api("/api/library/targets")).targets;
+  return L.targets;
+}
+async function libTransfer(whole) {
+  const info = L.info, item = L.item;
+  let targets;
+  try { targets = await libTargets(); } catch (e) { toast(e.message, true); return; }
+  const paths = [...L.picked];
+  const what = whole ? "压缩包 " + item.name + "（" + human(item.size) + "），原样复制，不解压" : "已选的 " + paths.length + " 项";
+  const sel = el("select", {class: "sel", style: "max-width:100%;width:100%"}, targets.map(t => el("option", {value: t.folder, selected: t.folder === info.platform}, t.label)));
+  if (!targets.some(t => t.folder === info.platform)) sel.append(el("option", {value: info.platform, selected: true}, info.platform + "（没认出平台）"));
+  const sub = el("input", {class: "search", type: "text", placeholder: "再放进文件夹（可不填）"});
+  const body = el("div", {}, el("p", {}, "从 " + item.name + " 传：" + what), el("p", {class: "note"}, "放到掌机的哪个平台："), sel, sub,
+    info.known ? null : el("p", {class: "note"}, "没认出这个压缩包是哪个平台，先放进同名文件夹，需要的话请改。"));
+  if (!await dialog("传到掌机", body, [{text: "取消", value: false}, {text: "开始", value: true, cls: "primary"}], true)) return;
+  const req = {src: item.name, paths, platform: sel.value, sub: sub.value.trim(), whole};
+  let c;
+  try { c = await post("/api/library/check", req); } catch (e) { toast(e.message, true); return; }
+  if (!c.fits) { toast("游戏卡空间不够：需要 " + human(c.size) + "，只剩 " + human(c.free), true); return; }
+  let mode = "overwrite";
+  if (c.clash_count) {
+    const r = await dialog("掌机上已经有这些文件", el("p", {}, "有 " + c.clash_count + " 个文件已经在掌机上了：\n\n" + c.clashes.slice(0, 8).join("\n") +
+      (c.clash_count > 8 ? "\n…" : "") + "\n\n覆盖：用电脑上的替换。跳过：保留掌机上的，只传新的。"),
+      [{text: "取消", value: null}, {text: "跳过", value: "skip"}, {text: "覆盖", value: "overwrite", cls: "primary"}], true);
+    if (!r) return;
+    mode = r;
+    if (mode === "skip" && c.clash_count >= c.files) { toast("这些文件都已经在掌机上了"); return; }
+  }
+  let j;
+  try { j = await post("/api/library/transfer", Object.assign({mode}, req)); } catch (e) { toast(e.message, true); return; }
+  await libProgress(j.job, item.name);
+  L.picked.clear();
+  if (L.item) { L.busy = null; try { await libBrowse(L.info ? L.info.path : null); } catch (e) {} libRender(); }
+}
+async function libProgress(id, name) {
+  const label = el("div", {class: "t"}, name), fill = el("i"), note = el("div", {class: "note"}, "等电脑空闲…");
+  let overlay, cancelling = false;
+  const cancel = el("button", {class: "btn danger", onclick: async () => {
+    if (cancelling) return;
+    cancelling = true; cancel.disabled = true; cancel.textContent = "正在取消…";
+    try { await post("/api/library/cancel", {id}); } catch (e) { toast(e.message, true); }
+  }}, "取消");
+  overlay = el("div", {class: "overlay center"}, el("div", {class: "sheet"}, el("h2", {}, "正在传到掌机"), label, el("div", {class: "bar"}, fill), note,
+    el("p", {class: "note"}, "请保持这个页面打开。传输在电脑上进行，关掉页面不会中断。"), el("div", {class: "row"}, cancel)));
+  document.body.append(overlay);
+  let fails = 0, last = null;
+  while (true) {
+    await sleep(1000);
+    let s;
+    try { s = await api("/api/library/job?" + q({id})); fails = 0; }
+    catch (e) { if (++fails > 20) { overlay.remove(); toast(e.message, true); return; } continue; }
+    last = s;
+    const pct = s.total ? Math.min(100, Math.round(s.done * 100 / s.total)) : 0;
+    fill.style.width = pct + "%";
+    note.textContent = s.state === "queued" || !s.phase ? "等电脑空闲…" :
+      s.phase + " " + pct + "%" + (s.total ? "（" + human(s.done) + " / " + human(s.total) + (s.speed ? "，" + human(s.speed) + "/秒" : "") + "）" : "");
+    if (s.state === "done" || s.state === "error" || s.state === "cancelled") break;
+  }
+  overlay.remove();
+  if (last.state === "done") { toast(last.message); loadStatus(); G.platforms = null; askRefresh(); }
+  else toast(last.message || "传输没有完成", last.state === "error");
+}
+
+// start
+function start() {
+  if (!started) {
+    started = true;
+    setInterval(() => { if (!document.hidden && !G.busy) loadStatus(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadStatus(); });
+  }
+  G.platforms = null; S.rows = null; L.items = null; L.item = null; L.info = null; keyReset();
+  loadStatus();
+  showTab("games");
+}
+(async function init() {
+  try {
+    const r = await fetch("/api/status");
+    if (r.status === 401) { showLogin(); return; }
+  } catch (e) { toast(OFFLINE_MSG, true); showLogin(); return; }
+  $("app").classList.remove("hidden");
+  start();
+})();
+</script>
+</body>
+</html>

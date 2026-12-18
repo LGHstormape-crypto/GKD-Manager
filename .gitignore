@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.spec
+settings.json
+keymap_cache.json
+library_cache.json
+keymap_templates.json
+saves/
+*.bak
